@@ -43,6 +43,7 @@ copy `minionmath.sty` next to your `.tex` file, which also works on Overleaf.
 | `metrics` | italic spacing, `0/0/0/0` for off | `20/700/400/700` |
 | `scriptkern` | kern sub- and superscripts from the glyph outlines | `true` |
 | `theorems` | load `amsthm` | `true` |
+| `mathfont` | `local`: use your own built maths font (below) | `default` |
 | `fallback` | use Cochineal if Minion is missing | `true` |
 
 Fine-tune the script kerning of a letter, in thousandths of an em
@@ -52,5 +53,23 @@ Fine-tune the script kerning of a letter, in thousandths of an em
 \minionscriptkern{V}{-20}{0}   % V_1 tucks in a little further
 ```
 
+## Examples
+
 See [`examples/millennium.tex`](examples/millennium.tex) for an example,
 and [`examples/specimen.tex`](examples/specimen.tex) for every feature.
+Build the PDFs with `make specimen`.
+
+## MinionProMath
+
+If your Minion Pro licence permits it, `make mathfont-install` builds
+MinionProMath, an OpenType maths font made from your own copy of Minion Pro,
+and `\usepackage[mathfont=local]{minionmath}` uses it (without it, the
+default set-up is used).
+
+The default set-up, assembled by LuaLaTeX at run time:
+
+![The default maths set-up](compare-default.png)
+
+The built MinionProMath:
+
+![MinionProMath](compare-local.png)

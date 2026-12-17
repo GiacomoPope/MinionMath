@@ -1,5 +1,7 @@
 % specimen.tex -- a long test document for minionmath.sty
 % Compile with:  lualatex specimen   (twice, for references)
+% or, from the repository root:  make specimen
+% (make specimen MATHFONT=local: with the locally built maths font)
 \documentclass[11pt]{article}
 
 \usepackage[a4paper, textwidth=32pc, top=30mm, bottom=32mm]{geometry}
@@ -7,6 +9,7 @@
   % symbols = Libertinus Math,
   figures = oldstyle,
   % bold = bold,
+  % mathfont = local,
 ]{minionmath}
 \usepackage{mathtools}
 \usepackage{microtype}
@@ -191,7 +194,8 @@ for: $f^2$, $f_2$, $f_i^2$, $f'$, $f''(x)$, $f^{(n)}$, $f_{\mathrm{max}}$,
 $j^2$, $j_k$, $p^{e}$, $p_i^{e_i}$, $y^2$, $V_1$, $W^\perp$, $T_\ell$,
 $P_{n}$, $Y_0(N)$, $\Gamma_1(N)$, $X^\vee$, $\Lambda^{\!*}$, $\beta_j$,
 $\gamma_k$, $\zeta_n$, $\xi^\ast$, $A^{\mathsf T}$, $e^{2\pi i/n}$,
-$x^{y^{z}}$, $2^{2^{2^{n}}}$, $a_{i_{j_k}}$.
+$x^{y^{z}}$, $2^{2^{2^{n}}}$, $a_{i_{j_k}}$, $g'''(t)$, $u''_{xx}$,
+$\Z_{p^{\N}}$, $e^{\mathcal{F}_{\C}}$.
 
 Script kerning, measured from the outlines (option \texttt{scriptkern}):
 subscripts tuck under overhangs and superscripts nestle into open corners.
@@ -213,6 +217,14 @@ $\hat a\ \hat f\ \hat A\ \hat\varphi\ \hat\imath\ \hat\jmath\quad
 \tilde x\ \tilde f\ \tilde{\mathcal{O}}\quad \bar z\ \bar f\ \bar K\ \bar{\F}_p\
 \overline{\Q}\ \overline{E(K)}\quad \vec v\ \vec F\quad \dot x\ \ddot x\quad
 \check{X}\ \breve{u}\quad \widehat{xyz}\ \widetilde{ABC}\ \widehat{f}$
+
+Wide accents, braces and arrows that stretch:
+\[
+  \overbrace{a_1 + a_2 + \dots + a_n}^{n \text{ terms}}
+  \quad \underbrace{\R \times \R \times \dots \times \R}_{\R^n}
+  \quad \overrightarrow{PQ} \quad \overleftrightarrow{AB}
+  \quad X \xrightarrow{\ f \circ g\ } Y \xleftarrow[\text{a longer label}]{} Z
+\]
 
 \subsection{Delimiters and operators at all sizes}
 
@@ -246,6 +258,11 @@ on the same axis as the symbol font's arrows and fraction bars:
   -1 < x < +1 .
 \]
 
+\subsection{Negated relations}
+
+$a \nleq b,\ A \nsubseteq B,\ x \notin S,\ a \not\equiv b,\ f \nrightarrow g,\
+p \nmid q,\ u \nparallel v,\ \Gamma \nvdash \phi$
+
 \subsection{Nested fractions and radicals}
 
 \[
@@ -271,6 +288,23 @@ on the same axis as the symbol font's arrows and fraction bars:
   \le \max_{i,j} \abs{a_{ij} + b_{ij}}^2 \cdot mn \cdot \zeta(2)
   = \frac{\pi^2 mn}{6} \max_{i,j} \abs{a_{ij} + b_{ij}}^2 .
 \end{multline}
+
+\subsection{Bold mathematics}
+
+\verb|\boldmath| (bold headings, theorem heads) makes every part of a formula
+one step heavier: letters in semibold, \verb|\mathbf| in bold, and brackets,
+radicals and rules to match.
+\[
+  \sum_{i=1}^{n} \mathbf{A}_i x^{2}_{i} + \int_0^1 \frac{\partial \hat f}{\partial t}
+  \dd t \subseteq \left( \sqrt{\frac{\alpha}{\beta}} \right) \to \mathbb{R}
+\]
+\[
+  \text{\boldmath$\displaystyle \sum_{i=1}^{n} \mathbf{A}_i x^{2}_{i} + \int_0^1
+  \frac{\partial \hat f}{\partial t} \dd t \subseteq \left( \sqrt{\frac{\alpha}{\beta}}
+  \right) \to \mathbb{R}$}
+\]
+
+\subsubsection*{\boldmath A heading with $\mathbf{v} \in \mathbb{F}_q^n$ and $\sum_k a_k$}
 
 \subsection{Structures}
 

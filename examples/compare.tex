@@ -1,0 +1,76 @@
+% compare.tex -- the comparison in the README: the same text with the
+% default maths set-up (compare-default.png) and with the locally built
+% maths font (compare-local.png).
+% Rebuild both with:  make compare   (from the repository root; needs the
+% local font, see make mathfont-install)
+\documentclass[11pt, border=6pt, varwidth=31pc]{standalone}
+\usepackage{amsmath}
+\usepackage[figures=oldstyle]{minionmath}
+\usepackage{microtype}
+\linespread{1.07}
+
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+
+\begin{document}
+\setlength{\parindent}{1.4em}
+\noindent{\large\bfseries Typesetting examples}
+\par\smallskip
+\begin{theorem}[Gauss]
+Let $\Omega \subset \R^3$ be a bounded domain with piecewise smooth boundary
+$\partial\Omega$ and outward unit normal $\mathbf{n}$, and let
+$\mathbf{F} \colon \overline{\Omega} \to \R^3$ be continuously
+differentiable. Then
+\[
+  \iiint_{\Omega} \nabla \cdot \mathbf{F} \dd V
+  \;=\; \oiint_{\partial\Omega} \mathbf{F} \cdot \mathbf{n} \dd S .
+\]
+\end{theorem}
+\noindent Taking $\mathbf{F} = u \nabla v - v \nabla u$ gives Green's second identity,
+\[
+  \iiint_{\Omega} \bigl( u\, \Delta v - v\, \Delta u \bigr) \dd V
+  \;=\; \oiint_{\partial\Omega} \Bigl( u \frac{\partial v}{\partial n}
+        - v \frac{\partial u}{\partial n} \Bigr) \dd S .
+\]
+
+\begin{theorem}[Fermat]
+If $p$ is prime and $p \nmid a$, then $a^{p-1} \equiv 1 \pmod{p}$.
+\end{theorem}
+\begin{proof}
+Since $p \nmid a$, we have $ax \equiv ay \implies x \equiv y$, so the map
+$x \mapsto ax$ is injective on $(\Z/p\Z)^{\times}$ and permutes this
+finite set. Hence
+\[
+  \prod_{x=1}^{p-1} x \;\equiv\; \prod_{x=1}^{p-1} ax
+  \;=\; a^{p-1} \prod_{x=1}^{p-1} x \pmod{p},
+\]
+and cancelling the product, a unit modulo $p$, leaves $a^{p-1} \equiv 1$.
+\end{proof}
+
+\noindent{\bfseries\boldmath Supergravity with $\mathcal{N} = 2$.}
+The bosonic part of four-dimensional $\mathcal{N} = 2$ supergravity coupled
+to $n$ vector multiplets, with scalars $z^i$ on a special Kähler manifold
+and field strengths $F^{\Lambda}_{\mu\nu}$, $\Lambda = 0, \dots, n$, is
+\begin{align*}
+  e^{-1} \mathcal{L} = \tfrac12 R
+    &- g_{i\bar\jmath}\, \partial_\mu z^i\, \partial^\mu \bar z^{\bar\jmath}
+     + \tfrac14 \operatorname{Im} \mathcal{N}_{\Lambda\Sigma}\,
+       F^{\Lambda}_{\mu\nu} F^{\Sigma\,\mu\nu} \\
+    &- \tfrac18 \operatorname{Re} \mathcal{N}_{\Lambda\Sigma}\,
+       \varepsilon^{\mu\nu\rho\sigma} F^{\Lambda}_{\mu\nu} F^{\Sigma}_{\rho\sigma}
+     - V(z, \bar z),
+\end{align*}
+where $g_{i\bar\jmath} = \partial_i \partial_{\bar\jmath} K$ and, for a
+prepotential $F(X)$ with $F_{\Lambda} = \partial F / \partial X^{\Lambda}$,
+\[
+  K = -\log \bigl[ i \bigl( \bar X^{\Lambda} F_{\Lambda}
+      - X^{\Lambda} \bar F_{\Lambda} \bigr) \bigr],
+  \qquad
+  \mathcal{N}_{\Lambda\Sigma} = \bar F_{\Lambda\Sigma}
+    + 2i\, \frac{\operatorname{Im} F_{\Lambda\Gamma} \operatorname{Im} F_{\Sigma\Delta}
+      X^{\Gamma} X^{\Delta}}{\operatorname{Im} F_{\Gamma\Delta} X^{\Gamma} X^{\Delta}} .
+\]
+\end{document}

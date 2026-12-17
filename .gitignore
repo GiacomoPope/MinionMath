@@ -8,3 +8,10 @@
 *.gz
 
 .DS_Store
+
+# the locally built maths font must never be committed (nor PDFs, which
+# may embed it: build the examples with make specimen / make example)
+build/
+*.otf
+*.pdf
+tools/.venv/
