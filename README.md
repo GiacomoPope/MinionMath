@@ -34,14 +34,23 @@ copy `minionmath.sty` next to your `.tex` file, which also works on Overleaf.
 | `figures` | `lining`, `oldstyle` (text only) | `lining` |
 | `bold` | `semibold`, `bold` | `semibold` |
 | `symbols` | OpenType maths font for operators, arrows, `\mathbb` | `STIX Two Math` |
-| `brackets` | OpenType maths font for brackets | `KpMath-Light.otf` |
+| `brackets` | OpenType maths font for brackets and radicals | `KpMath-Light.otf` |
 | `accents` | OpenType maths font for accents | `KpMath-Light.otf` |
 | `fontdir` | folder with the Minion Pro files | none |
 | `textoperators` | take `+ − = < >` from Minion | `true` |
 | `smallin` | small `∊` for `\in` | `true` |
 | `scriptweight` | Minion Medium in sub/superscripts | `true` |
 | `metrics` | italic spacing, `0/0/0/0` for off | `20/700/400/700` |
+| `scriptkern` | kern sub- and superscripts from the glyph outlines | `true` |
 | `theorems` | load `amsthm` | `true` |
 | `fallback` | use Cochineal if Minion is missing | `true` |
 
-See [`millennium.tex`](millennium.tex) for an example.
+Fine-tune the script kerning of a letter, in thousandths of an em
+(negative moves the script in):
+
+```latex
+\minionscriptkern{V}{-20}{0}   % V_1 tucks in a little further
+```
+
+See [`examples/millennium.tex`](examples/millennium.tex) for an example,
+and [`examples/specimen.tex`](examples/specimen.tex) for every feature.

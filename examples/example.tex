@@ -1,0 +1,34 @@
+% example.tex -- the excerpt shown in the README (../example.png).
+% Rebuild with:  make example   (from the repository root)
+\documentclass[11pt, border=6pt, varwidth=31pc]{standalone}
+\usepackage[figures=oldstyle]{minionmath}
+\usepackage{microtype}
+\linespread{1.07}
+
+\newcommand{\Q}{\mathbb{Q}}
+\DeclareMathOperator{\Reg}{Reg}
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\setcounter{section}{1}
+\renewcommand{\theequation}{2}
+
+\begin{document}
+\setlength{\parindent}{1.4em}
+\indent The refined form of the conjecture predicts the leading coefficient
+as well. Writing \(r\) for the rank,
+\begin{equation}
+  \lim_{s \to 1} \frac{L(E, s)}{(s-1)^{r}}
+  \;=\;
+  \frac{\Omega_E \cdot {\Reg_E} \cdot \#\Sha(E/\Q) \cdot \prod_{p} c_p}
+       {\bigl(\#E(\Q)_{\mathrm{tors}}\bigr)^{2}},
+\end{equation}
+where \(\Omega_E\) is the real period, \(\Reg_E\) the regulator of the
+Néron--Tate height pairing on a basis of \(E(\Q)/E(\Q)_{\mathrm{tors}}\),
+\(c_p\) the Tamagawa numbers, and \(\Sha(E/\Q)\) the Tate--Shafarevich group,
+which is conjectured, but in general not known, to be finite.
+
+\begin{theorem}[Gross--Zagier, Kolyvagin]
+If \(L(E, s)\) vanishes to order at most one at \(s = 1\), then the rank of
+\(E(\Q)\) equals this order and \(\Sha(E/\Q)\) is finite.
+\end{theorem}
+\end{document}

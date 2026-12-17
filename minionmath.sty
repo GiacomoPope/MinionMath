@@ -30,17 +30,27 @@
 %%   textoperators = true | false  + - = < > etc. from Minion Pro (default true)
 %%   smallin   = true | false          \in as the small sign U+220A (default true)
 %%   brackets  = <OpenType math font>  source of ( ) [ ] { } | || < > etc.
+%%                                     and of the radical sign
 %%   accents   = <OpenType math font>  source of \hat \bar \tilde \vec ...
 %%                                     (both default to KpMath Light, whose
 %%                                     weight matches Minion; empty = use
 %%                                     the symbols font)
 %%   metrics   = l/k/r/i               italic spacing patch, see below
 %%                                     (default 20/700/400/700; LuaLaTeX)
+%%   scriptkern = true | false         optical kerning of sub- and
+%%                                     superscripts after Minion letters,
+%%                                     measured from the glyph outlines
+%%                                     (default true; LuaLaTeX)
 %%   fallback  = true | false          allow the Cochineal fallback
 %%                                     (default true; false = hard error)
 %%
 %% Commands
 %%   \tablenums{...}   tabular lining figures, for tables
+%%   \minionscriptkern{<letter>}{<sub>}{<sup>}
+%%                     move the subscript / superscript of a letter by
+%%                     <sub> / <sup> thousandths of an em (negative = in),
+%%                     on top of the automatic kerning; <letter> is a
+%%                     character (V, Γ) or a command (\Gamma, \mitGamma)
 %%   \Sha              the Tate-Shafarevich group symbol
 %%
 \NeedsTeXFormat{LaTeX2e}[2022/06/01]
@@ -56,6 +66,7 @@
 \newif\ifminion@fallback \minion@fallbacktrue
 \newif\ifminion@textops \minion@textopstrue
 \newif\ifminion@smallin \minion@smallintrue
+\newif\ifminion@scriptkern \minion@scriptkerntrue
 \def\minion@symbols{STIX Two Math}
 \def\minion@metrics{20/700/400/700}
 \def\minion@brackets{KpMath-Light.otf}
@@ -84,6 +95,8 @@
     smallin .code:n = \use:c { minion@smallin#1 } ,
     smallin .default:n = true ,
     metrics .code:n = \def\minion@metrics{#1} ,
+    scriptkern .code:n = \use:c { minion@scriptkern#1 } ,
+    scriptkern .default:n = true ,
     brackets .code:n = \def\minion@brackets{#1} ,
     accents  .code:n = \def\minion@accents{#1} ,
   }
@@ -147,6 +160,7 @@
     \newcommand\tablenums[1]{#1}%
   \fi\fi
   \providecommand\Sha{\mathrm{III}}% no Cyrillic in the default T1 setup
+  \providecommand\minionscriptkern[3]{}% LuaLaTeX only
   \expandafter\endinput
 \fi
 
@@ -171,11 +185,18 @@
       {\def\minion@src{dir}\def\minion@ext{.ttf}\def\minion@path{#1}}{}}}
 
 \ifLuaTeX
-  \IfFontExistsTF{MinionPro-Regular.otf}
-    {\def\minion@src{system}\def\minion@ext{.otf}}
-    {\IfFontExistsTF{MinionPro-Regular.ttf}
-       {\def\minion@src{system}\def\minion@ext{.ttf}}
-       {}}
+  % One lookup by name finds Minion Pro as .otf or .ttf. (Asking for
+  % MinionPro-Regular.otf first, when only the .ttf is installed, made
+  % luaotfload rescan every font on the system at each run.)
+  \directlua{
+    local ok, file = pcall(fonts.names.lookup_font_name,
+                           { name = "MinionPro-Regular", size = 655360 })
+    local ext = ok and type(file) == "string" and string.lower(string.sub(file, -4))
+    if ext == ".otf" or ext == ".ttf" then
+      token.set_macro("minion@src", "system")
+      token.set_macro("minion@ext", ext)
+    end
+  }
 \else
   % XeTeX finds system fonts by name; the PostScript names of Adobe's
   % Minion Pro equal its file base names, so no extension is needed.
@@ -293,9 +314,86 @@
 \directlua{
   minionmath = { left = \minion@metric@l, keep = \minion@metric@k / 1000,
                  right = \minion@metric@r / 1000, italic = \minion@metric@i / 1000 }
+  minionmath.stroke, minionmath.radical = { }, { }
+  local function minion_stroke(f)
+    local raw = f.shared and f.shared.rawdata
+    local d   = raw and raw.descriptions and raw.descriptions[0x2212]
+    local bb  = d and d.boundingbox
+    local xh  = f.parameters and f.parameters.x_height
+    if bb and xh and xh > 0 then
+      return (bb[4] - bb[2]) * (f.parameters.factor or 1) / xh
+    end
+  end
+  local function stroke_of(key)
+    key = string.lower(key)
+    if not minionmath.stroke[key] then
+      for _, f in pairs(fonts.hashes.identifiers) do
+        if f.psname and string.lower(f.psname) == key then
+          minionmath.stroke[key] = minion_stroke(f)
+          if minionmath.stroke[key] then break end
+        end
+      end
+    end
+    return minionmath.stroke[key]
+  end
+  local function radical_of(file)
+    local key = string.lower(file)
+    local r = minionmath.radical[key]
+    if r == nil then
+      r = false
+      local path = kpse.find_file(file, "opentype fonts")
+      if not path then
+        local ok, f = pcall(fonts.names.lookup_font_name, { name = file, size = 655360 })
+        path = ok and type(f) == "string" and f
+      end
+      local ok, d = pcall(fonts.handlers.otf.load, path)
+      local mc = ok and d and d.resources and d.resources.mathconstants
+      local xh = ok and d and d.metadata and d.metadata.xheight
+      if mc and mc.RadicalRuleThickness and xh and xh > 0 then
+        r = mc.RadicalRuleThickness / xh
+      end
+      minionmath.radical[key] = r
+    end
+    return r or nil
+  end
+  local function minion_rules(tfm, name)
+    local xh  = tfm.parameters and tfm.parameters.x_height
+    if not xh or xh <= 0 then return end
+    local raw = tfm.shared.rawdata
+    local mc  = tfm.MathConstants
+    if mc and mc.RadicalRuleThickness then
+      local r = mc.RadicalRuleThickness / xh
+      minionmath.radical[string.lower(name)] = r
+      local file = tfm.specification and tfm.specification.filename
+      if file then
+        file = string.match(file, "[^/]+$") or file
+        file = string.lower(file)
+        minionmath.radical[file] = r
+        local stem = string.match(file, "^(.-)[.][^.]*$")
+        if stem then minionmath.radical[stem] = r end
+      end
+    elseif raw and raw.descriptions then
+      local s = minion_stroke(tfm)
+      if s then minionmath.stroke[string.lower(name)] = s end
+    end
+    local feat = tfm.specification and tfm.specification.features
+    feat = feat and (feat.raw or feat.normal)
+    if mc and feat then
+      local s = feat.minionrule and stroke_of(feat.minionrule)
+      if s then
+        local t = math.floor(s * xh + 0.5)
+        mc.FractionRuleThickness = t
+        mc.OverbarRuleThickness  = t
+        mc.UnderbarRuleThickness = t
+      end
+      local r = feat.minionradical and radical_of(feat.minionradical)
+      if r then mc.RadicalRuleThickness = math.floor(r * xh + 0.5) end
+    end
+  end
   local function minion_patch(tfm)
     if type(tfm) == "table" and tfm.characters and tfm.shared then
       local name = tfm.psname or tfm.fullname or tfm.name or ""
+      minion_rules(tfm, name)
       local ours = string.find(name, "MinionPro", 1, true)
                 or string.find(name, "Cochineal", 1, true)
       local ital = string.find(name, "It", 1, true)
@@ -359,6 +457,227 @@
   luatexbase.add_to_callback("post_mlist_to_hlist_filter",
     function(head) return shift_glyphs(head) end, "minionmath.shift")
 }
+
+% ------------------------------------------------- script kerning (Lua)
+% A maths font says, for each letter, how close a subscript may tuck in
+% under it and how far out a superscript must sit (OpenType "math kern"
+% corners). Minion has no such data, so we measure it: for each letter we
+% find the rightmost ink in the band of heights a subscript occupies, and
+% in the band a superscript occupies, from the glyph outlines. Before a
+% formula is built, a kern (in mu, so it follows the style) is put in
+% front of the script so that it starts a fixed gap from that ink.
+% The result: V_1 T_k P_n W_{n+1} tuck in, X_1 no longer touches, L^2 A^2
+% nestle, while H^2 n_i and the like keep TeX's placement.
+% Values are in 1/1000 em of the letter: bands and gaps below, and
+% \minionscriptkern adds hand corrections per letter.
+\ifminion@scriptkern
+\directlua{
+  local K = minionmath
+  K.sub_lo, K.sub_hi, K.sup_lo = -250, 280, 330
+  K.gap_sub, K.gap_sup = 50, 0
+  K.adjust = { }
+  local profiles = { }
+  local function flatten(segs)
+    local out, n = { }, 0
+    local cx, cy, sx, sy = 0, 0, 0, 0
+    local function line(x1, y1, x2, y2) n = n + 1 out[n] = { x1, y1, x2, y2 } end
+    for _, s in ipairs(segs) do
+      local k = 0
+      for _ in ipairs(s) do k = k + 1 end
+      local op = s[k]
+      if op == "m" then
+        if not (cx == sx and cy == sy) then line(cx, cy, sx, sy) end
+        cx, cy = s[1], s[2] sx, sy = cx, cy
+      elseif op == "l" then
+        line(cx, cy, s[1], s[2]) cx, cy = s[1], s[2]
+      elseif op == "c" or op == "q" then
+        local cubic = op == "c"
+        local ex = cubic and s[5] or s[3]
+        local ey = cubic and s[6] or s[4]
+        local px, py = cx, cy
+        for i = 1, 12 do
+          local t = i / 12 local u = 1 - t
+          local x, y
+          if cubic then
+            x = u*u*u*cx + 3*u*u*t*s[1] + 3*u*t*t*s[3] + t*t*t*ex
+            y = u*u*u*cy + 3*u*u*t*s[2] + 3*u*t*t*s[4] + t*t*t*ey
+          else
+            x = u*u*cx + 2*u*t*s[1] + t*t*ex
+            y = u*u*cy + 2*u*t*s[2] + t*t*ey
+          end
+          line(px, py, x, y) px, py = x, y
+        end
+        cx, cy = ex, ey
+      end
+    end
+    if not (cx == sx and cy == sy) then line(cx, cy, sx, sy) end
+    return out
+  end
+  local function rightmost(lines, lo, hi)
+    local best
+    for _, L in ipairs(lines) do
+      local x1, y1, x2, y2 = L[1], L[2], L[3], L[4]
+      if y1 > y2 then x1, y1, x2, y2 = x2, y2, x1, y1 end
+      if y2 >= lo and y1 <= hi then
+        local m
+        if y2 == y1 then
+          m = math.max(x1, x2)
+        else
+          local ya, yb = math.max(y1, lo), math.min(y2, hi)
+          m = math.max(x1 + (x2 - x1) * (ya - y1) / (y2 - y1),
+                       x1 + (x2 - x1) * (yb - y1) / (y2 - y1))
+        end
+        if not best or m > best then best = m end
+      end
+    end
+    return best
+  end
+  local function profile(fid, fd, u)
+    local file = fd.specification and fd.specification.filename
+    if not file then return nil end
+    local p = profiles[file]
+    if p == nil then
+      p = false
+      local ok, sh = pcall(function() return fonts.hashes.shapes[fid] end)
+      if not (ok and sh and sh.glyphs) then
+        ok, sh = pcall(fonts.handlers.otf.readers.loadshapes, file)
+      end
+      local raw = fd.shared and fd.shared.rawdata
+      if ok and sh and sh.glyphs and raw and raw.descriptions then
+        p = { shapes = sh, desc = raw.descriptions, sc = 1000 / (sh.units or 1000), done = { } }
+      end
+      profiles[file] = p
+    end
+    if not p then return nil end
+    local e = p.done[u]
+    if e == nil then
+      e = false
+      local d = p.desc[u]
+      local g = d and d.index and p.shapes.glyphs[d.index]
+      if g and g.segments and u > 32 then
+        local sc = p.sc
+        local lines = flatten(g.segments)
+        local rs = rightmost(lines, K.sub_lo / sc, K.sub_hi / sc)
+        local rp = rightmost(lines, K.sup_lo / sc, 3000 / sc)
+        e = { rs and rs * sc, rp and rp * sc }
+      end
+      p.done[u] = e
+    end
+    return e
+  end
+  local ours = { }
+  local function kerns(fid, u)
+    local fd = fonts.hashes.identifiers[fid]
+    if not fd then return end
+    local o = ours[fid]
+    if o == nil then
+      local name = fd.psname or fd.fullname or ""
+      o = (string.find(name, "MinionPro", 1, true) or string.find(name, "Cochineal", 1, true)) and true or false
+      ours[fid] = o
+    end
+    if not o then return end
+    local e = profile(fid, fd, u)
+    local c = fd.characters and fd.characters[u]
+    if not (e and c and c.width) then return end
+    local f = fd.parameters.factor or 1
+    local W = c.width / f
+    local S = (c.minion_shift or 0) / f
+    local I = (c.italic or 0) / f
+    local a = K.adjust[u]
+    local sub = e[1] and (e[1] + S + K.gap_sub - W + (a and a[1] or 0))
+    local sup = e[2] and (e[2] + S + K.gap_sup - W - I + (a and a[2] or 0))
+    return sub, sup, fd.parameters.quad
+  end
+  local GLYPH = node.id("glyph")
+  local function firstglyph(h)
+    for n in node.traverse(h) do
+      if n.id == GLYPH then return n.char end
+      if n.head then
+        local c = firstglyph(n.head)
+        if c then return c end
+      end
+    end
+  end
+  function K.setkern(box, sub, sup)
+    local b = tex.box[box]
+    local c = b and firstglyph(b.head)
+    if c then K.adjust[c] = { sub, sup } end
+  end
+  local NOAD, MCHAR, SUBM, KERN = node.id("noad"), node.id("math_char"),
+                                  node.id("sub_mlist"), node.id("kern")
+  local FRAC, RAD, ACC = node.id("fraction"), node.id("radical"), node.id("accent")
+  local function mukern(script, units, ratio)
+    local mu = math.floor(units / 1000 * ratio * 65536 + 0.5)
+    if mu == 0 then return script end
+    local kn = node.new(KERN, 99)
+    kn.kern = mu
+    local inner
+    if script.id == SUBM then
+      inner = script.head
+      script.head = nil
+      node.free(script)
+    else
+      inner = node.new(NOAD)
+      inner.nucleus = script
+    end
+    if inner then kn.next = inner inner.prev = kn end
+    local wrap = node.new(SUBM)
+    wrap.head = kn
+    return wrap
+  end
+  local walk
+  local function inside(n, field)
+    local v = n[field]
+    if v and v.id == SUBM and v.head then walk(v.head) end
+  end
+  walk = function(head)
+    for n in node.traverse(head) do
+      local id = n.id
+      if id == NOAD then
+        local nu = n.nucleus
+        if n.subtype == 0 and nu and nu.id == MCHAR and (n.sub or n.sup) then
+          local sub, sup, quad = kerns(node.family_font(nu.fam, 0), nu.char)
+          if quad then
+            local q2 = fonts.hashes.identifiers[node.family_font(2, 0)]
+            q2 = q2 and q2.parameters.quad
+            if q2 and q2 > 0 then
+              local ratio = 18 * quad / q2
+              if n.sub and sub then n.sub = mukern(n.sub, sub, ratio) end
+              if n.sup and sup then n.sup = mukern(n.sup, sup, ratio) end
+            end
+          end
+        end
+        inside(n, "nucleus") inside(n, "sub") inside(n, "sup")
+      elseif id == RAD or id == ACC then
+        inside(n, "nucleus") inside(n, "sub") inside(n, "sup") inside(n, "degree")
+      elseif id == FRAC then
+        inside(n, "num") inside(n, "denom")
+      end
+    end
+  end
+  luatexbase.add_to_callback("pre_mlist_to_hlist_filter",
+    function(head) walk(head) return head end, "minionmath.scriptkern")
+}
+\fi
+% The letter is set in a scratch box and the glyph found there names the
+% slot, so V, Γ, \Gamma and \mitGamma all work alike.
+% In the preamble the maths set-up is not complete yet, so the work waits
+% for \begin{document}.
+\NewDocumentCommand\minionscriptkern{mmm}{%
+  \ifminion@scriptkern
+    \ifx\@onlypreamble\@notprerr
+      \minion@scriptkern{#1}{#2}{#3}%
+    \else
+      \AtBeginDocument{\minion@scriptkern{#1}{#2}{#3}}%
+    \fi
+  \fi}
+\def\minion@scriptkern#1#2#3{%
+  \begingroup
+    \setbox\z@\hbox{$#1$}%
+    \directlua{minionmath.setkern(0, (#2) + 0, (#3) + 0)}%
+  \endgroup}
+\else
+\NewDocumentCommand\minionscriptkern{mmm}{}
 \fi
 
 % ------------------------------------------------------------ maths fonts
@@ -369,41 +688,99 @@
 \msg_redirect_name:nnn { fontspec } { icu-feature-not-exist-in-font } { none }
 \ExplSyntaxOff
 
+% Every maths font below is given a BoldFont: LaTeX's "bold" maths version
+% (\boldmath, used in bold headings and theorem heads) takes each maths
+% family in its bold series, so this is all \boldmath needs. (unicode-math's
+% own version= key cannot be used: each range= font claims the mathcodes
+% for every version at once.)
+\def\minion@boldkey#1{BoldFont={#1},}
+%
+% Rule thicknesses: the fraction bar, \overline and \underline are set to
+% the stroke of Minion's minus sign (Semibold's under \boldmath), so a
+% fraction bar matches the + - = beside it. The radical rule is taken from
+% the font that draws the radical sign, so the two join cleanly. LuaLaTeX
+% only: the font features minionrule / minionradical are read by the Lua
+% code above; other engines keep the symbol font's own rules.
+\ifx\minion@brackets\@empty\else
+  \IfFontExistsTF{\minion@brackets}{}{\let\minion@brackets\@empty}\fi
+\ifx\minion@accents\@empty\else
+  \IfFontExistsTF{\minion@accents}{}{\let\minion@accents\@empty}\fi
+
+% bold weights: letters in the bold text weight, \mathbf one step heavier
+% (Minion Bold), KpMath Semibold in place of KpMath Light
+\ifx\minion@base\minion@cochineal
+  \let\minion@BB\minion@B \let\minion@BBI\minion@BI
+\else
+  \def\minion@BB{-Bold}\def\minion@BBI{-BoldIt}
+\fi
+\def\minion@kplight{KpMath-Light.otf}
+\def\minion@kpbold{KpMath-Semibold.otf}
+\def\minion@boldof#1#2{% #1 := bold counterpart of font #2
+  \ifx#2\minion@kplight
+    \IfFontExistsTF{\minion@kpbold}{\let#1\minion@kpbold}{\let#1#2}%
+  \else \let#1#2\fi}
+\minion@boldof\minion@bbrackets\minion@brackets
+\minion@boldof\minion@baccents\minion@accents
+
+\ifLuaTeX
+  \edef\minion@rules{%
+    RawFeature={minionrule=\minion@base\minion@R
+      \ifx\minion@brackets\@empty\else ;minionradical=\minion@brackets\fi},
+    BoldFeatures={RawFeature={minionrule=\minion@base\minion@B
+      \ifx\minion@brackets\@empty\else ;minionradical=\minion@bbrackets\fi}},}
+\else
+  \let\minion@rules\@empty
+\fi
+
 % 1. Everything not overridden below comes from the symbol font, scaled so
 %    that its x-height matches Minion's.
-\setmathfont{\minion@symbols}[Scale=MatchLowercase]
+\edef\minion@tmp{\noexpand\setmathfont{\minion@symbols}[
+  Scale=MatchLowercase, \minion@boldkey{\minion@symbols} \minion@rules]}
+\minion@tmp
 
-% 2. Letters, digits and Greek from the text font.
+% Light operators. Minion's own + - = etc. match the stroke weight of the
+% letters far better than any maths font's do; they are loaded together
+% with the upright letters below (each \setmathfont call costs time).
+\ifminion@textops
+  \edef\minion@textopsrange{,"002B,"003C,"003D,"003E,"00B1,"00D7,"00F7,"2212,
+    "2260,"2264,"2265,"221E,"00AC\ifx\minion@base\minion@cochineal\else,"2248\fi}
+\else
+  \let\minion@textopsrange\@empty
+\fi
+
+% 2. Letters, digits and Greek (and the operators) from the text font.
 %    "X->up" means: take the glyphs for alphabet X from the *ASCII / basic
 %    Greek* slots of this font file -- i.e. the italic face supplies math
 %    italic, the bold face supplies \mathbf, etc.
 \edef\minion@tmp{%
   \noexpand\setmathfont{\minion@base\minion@R}[
-    \minion@common Numbers=Lining,
-    range={up/{latin,Latin,num,greek,Greek}},
+    \minion@common Numbers=Lining, \minion@boldkey{\minion@base\minion@B}
+    range={up/{latin,Latin,num,greek,Greek}\minion@textopsrange},
     \ifminion@scriptweight
       script-font  = {\minion@base\minion@M},
       sscript-font = {\minion@base\minion@M},
-      script-features = {\minion@common Numbers=Lining},
-      sscript-features = {\minion@common Numbers=Lining},
+      script-features = {\minion@common Numbers=Lining,
+                         \minion@boldkey{\minion@base\minion@B}},
+      sscript-features = {\minion@common Numbers=Lining,
+                          \minion@boldkey{\minion@base\minion@B}},
     \fi
   ]%
   \noexpand\setmathfont{\minion@base\minion@I}[
-    \minion@common
+    \minion@common \minion@boldkey{\minion@base\minion@BI}
     range={it/{latin,Latin,greek,Greek}->up},
     \ifminion@scriptweight
       script-font  = {\minion@base\minion@MI},
       sscript-font = {\minion@base\minion@MI},
-      script-features = {\minion@common},
-      sscript-features = {\minion@common},
+      script-features = {\minion@common \minion@boldkey{\minion@base\minion@BI}},
+      sscript-features = {\minion@common \minion@boldkey{\minion@base\minion@BI}},
     \fi
   ]%
   \noexpand\setmathfont{\minion@base\minion@B}[
-    \minion@common Numbers=Lining,
+    \minion@common Numbers=Lining, \minion@boldkey{\minion@base\minion@BB}
     range={bfup/{latin,Latin,num,greek,Greek}->up},
   ]%
   \noexpand\setmathfont{\minion@base\minion@BI}[
-    \minion@common
+    \minion@common \minion@boldkey{\minion@base\minion@BBI}
     range={bfit/{latin,Latin,greek,Greek}->up},
   ]%
 }
@@ -415,48 +792,51 @@
 %     maths parameters (rule thicknesses, gaps, shifts). So this must come
 %     *before* step 3, which reloads the symbol font and restores its own.
 \IfFontExistsTF{NewCMMath-Book.otf}{%
-  \setmathfont{NewCMMath-Book.otf}[Scale=MatchLowercase, range={"22C6}]}{}
+  \edef\minion@tmp{\noexpand\setmathfont{NewCMMath-Book.otf}[
+    Scale=MatchLowercase, \minion@boldkey{NewCMMath-Book.otf} range={"22C6}]}%
+  \minion@tmp}{}
 
-% 3b. Brackets and accents from a lighter font of their own (default
-%     KpMath Light: its brackets match Minion's own in weight and contrast). Each range
-%     font brings its own size variants, so \left( and \widehat still grow.
-%     Like 3a, these must load before step 3.
+% 3b. Brackets, radicals and accents from a lighter font of their own
+%     (default KpMath Light: its strokes match Minion's in weight and
+%     contrast). Each range font brings its own size variants, so \left(
+%     \sqrt and \widehat still grow. Like 3a, these must load before step 3.
+%     When brackets and accents come from the same font (the default), one
+%     call loads both.
+\def\minion@accentrange{"0300-"030C,"0311,"0332,"20D0-"20DC,"20E1,"20E7,"20E9}
+\ifx\minion@brackets\minion@accents
+  \def\minion@withaccents{,\minion@accentrange}\let\minion@accents\@empty
+\else
+  \let\minion@withaccents\@empty
+\fi
 \ifx\minion@brackets\@empty\else
-  \IfFontExistsTF{\minion@brackets}{}{\let\minion@brackets\@empty}\fi
-\ifx\minion@accents\@empty\else
-  \IfFontExistsTF{\minion@accents}{}{\let\minion@accents\@empty}\fi
-\ifx\minion@brackets\@empty\else
-  \setmathfont{\minion@brackets}[
-    Scale=MatchLowercase,
+  \edef\minion@tmp{\noexpand\setmathfont{\minion@brackets}[
+    Scale=MatchLowercase, \minion@boldkey{\minion@bbrackets}
     range={"0028,"0029,"005B,"005D,"007B,"007D,"007C,"002F,"005C,"2016,
-           "27E8,"27E9,"2308-"230B,"27E6,"27E7,"27EE,"27EF,"23B0,"23B1},
-  ]
+           "27E8,"27E9,"2308-"230B,"27E6,"27E7,"27EE,"27EF,"23B0,"23B1,
+           "221A-"221C\minion@withaccents},
+  ]}
+  \minion@tmp
 \fi
 \ifx\minion@accents\@empty\else
-  \setmathfont{\minion@accents}[
-    Scale=MatchLowercase,
-    range={"0300-"030C,"0311,"0332,"20D0-"20DC,"20E1,"20E7,"20E9},
-  ]
+  \edef\minion@tmp{\noexpand\setmathfont{\minion@accents}[
+    Scale=MatchLowercase, \minion@boldkey{\minion@baccents}
+    range={\minion@accentrange},
+  ]}
+  \minion@tmp
 \fi
 
 % 3. Glyphs Minion lacks (varrho, lunate epsilon, dotless j) back from the
 %    symbol font. Being the last font with a MATH table, this also makes
-%    the symbol font's maths parameters the ones in force. Keep it last.
-\setmathfont{\minion@symbols}[
-  Scale=MatchLowercase,
+%    the symbol font's maths parameters (with the rules set above) the ones
+%    in force. Keep it last.
+\edef\minion@tmp{\noexpand\setmathfont{\minion@symbols}[
+  Scale=MatchLowercase, \minion@boldkey{\minion@symbols} \minion@rules
   range={"03F1,"03F5,"1D71A,"1D716,"1D754,"1D750,"0237,"1D6A5},
-]
-
-% 4. Light operators. Minion's own + - = etc. match the stroke weight of the
-%    letters far better than any maths font's do.
-\ifminion@textops
-\edef\minion@tmp{%
-  \noexpand\setmathfont{\minion@base\minion@R}[
-    \minion@common
-    range={"002B,"003C,"003D,"003E,"00B1,"00D7,"00F7,"2212,"2260,"2264,"2265,"221E,"00AC
-           \ifx\minion@base\minion@cochineal\else,"2248\fi},
-  ]}
+]}
 \minion@tmp
+
+% 4. The operators came with the letters in step 2.
+\ifminion@textops
 % unicode-math maps the ASCII hyphen to the *first* maths font and does not
 % update it for range fonts; point it at the same glyph as U+2212.
 \AtBeginDocument{%
