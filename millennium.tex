@@ -1,0 +1,298 @@
+% millennium.tex -- a typographic showcase for minionmath.sty
+%
+% Short, original statements of three of the Millennium Prize Problems. This is an
+% independent expository note written for this repository; it is not the
+% Clay Mathematics Institute's official problem descriptions.
+%
+% Compile with:  lualatex millennium   (twice)
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, textwidth=31pc, top=28mm, bottom=30mm]{geometry}
+\usepackage[figures=oldstyle]{minionmath}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz-cd}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+
+\linespread{1.07}
+\setlength{\parindent}{1.4em}
+\setlist{itemsep=2pt, topsep=4pt}
+
+% ------------------------------------------------------------- theorems
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{proposition}[theorem]{Proposition}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% The official question of each section, set off by rules
+\newenvironment{problem}[1]
+  {\par\medskip\noindent\rule{\linewidth}{0.4pt}\par\nopagebreak\smallskip
+   \noindent\textsc{the problem} \textemdash\ \textit{#1}.\par\nopagebreak
+   \smallskip\itshape\noindent\ignorespaces}
+  {\par\nopagebreak\smallskip\noindent\rule{\linewidth}{0.4pt}\par\medskip}
+
+% ------------------------------------------------------------- notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\newcommand{\vu}{\bm{u}}
+\newcommand{\vf}{\bm{f}}
+\newcommand{\vx}{\bm{x}}
+\newcommand{\vomega}{\bm{\omega}}
+\newcommand{\cP}{\mathsf{P}}
+\newcommand{\cNP}{\mathsf{NP}}
+\DeclareMathOperator{\ord}{ord}
+\DeclareMathOperator{\Reg}{Reg}
+\DeclareMathOperator{\Pic}{Pic}
+\DeclareMathOperator{\Hdg}{Hdg}
+\DeclareMathOperator{\cl}{cl}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Li}{Li}
+\DeclareMathOperator{\Ric}{Ric}
+\DeclareMathOperator{\vol}{vol}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+
+\title{Three Millennium Problems}
+\author{A specimen for the \texttt{minionmath} package}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\noindent
+Three of the seven Millennium Prize Problems named by the Clay Mathematics
+Institute in 2000, each stated precisely with a theorem or two for context.
+This is an independent expository note written as a typographic specimen,
+not the Institute's official problem descriptions.
+\end{abstract}
+
+% =====================================================================
+\section{The conjecture of Birch and Swinnerton-Dyer}
+\label{sec:bsd}
+
+An \emph{elliptic curve} over \(\Q\) is a smooth projective curve of genus one
+with a rational point; every such curve has a Weierstrass model
+\[
+  E \colon y^2 = x^3 + ax + b, \qquad a, b \in \Z, \qquad
+  \Delta = -16\,(4a^3 + 27b^2) \neq 0 .
+\]
+Its rational points form a group under the chord-and-tangent law, and
+Mordell proved in 1922 that this group is finitely generated:
+\begin{equation}\label{eq:mordell}
+  E(\Q) \;\cong\; \Z^{\,r} \oplus E(\Q)_{\mathrm{tors}} .
+\end{equation}
+The torsion subgroup is completely understood: by Mazur's theorem it is one
+of the fifteen groups \(\Z/N\Z\) with \(1 \le N \le 10\) or \(N = 12\), or
+\(\Z/2\Z \times \Z/2N\Z\) with \(1 \le N \le 4\). The integer \(r\), the
+\emph{rank}, is far more mysterious; no algorithm is known that provably
+computes it.
+
+\subsection*{The \(L\)-function}
+
+For a prime \(p\) not dividing the conductor \(N_E\), set
+\(a_p = p + 1 - \#E(\F_p)\); Hasse's theorem gives
+\(\abs{a_p} \le 2\sqrt{p}\). The \(L\)-function of \(E\) is the Euler product
+\[
+  L(E, s) \;=\; \prod_{p \,\nmid\, N_E} \bigl(1 - a_p p^{-s} + p^{1-2s}\bigr)^{-1}
+  \prod_{p \,\mid\, N_E} \bigl(1 - a_p p^{-s}\bigr)^{-1},
+\]
+which converges for \(\Re s > \tfrac32\). By the modularity theorem of Wiles,
+Taylor--Wiles and Breuil--Conrad--Diamond--Taylor, \(L(E, s)\) is the
+\(L\)-function of a weight-two newform; consequently it continues to an
+entire function and the completed function
+\(\Lambda(E, s) = N_E^{s/2}(2\pi)^{-s}\,\Gamma(s)\,L(E, s)\) satisfies
+\(\Lambda(E, s) = \pm\Lambda(E, 2 - s)\).
+
+\begin{problem}{Birch and Swinnerton-Dyer}
+Prove that for every elliptic curve \(E\) over \(\Q\) the order of vanishing of
+\(L(E, s)\) at \(s = 1\) equals the rank of \(E(\Q)\):
+\[
+  \ord_{s=1} L(E, s) \;=\; \operatorname{rank} E(\Q).
+\]
+\end{problem}
+
+The refined form of the conjecture predicts the leading coefficient as well.
+Writing \(r\) for the rank,
+\begin{equation}\label{eq:bsd}
+  \lim_{s \to 1} \frac{L(E, s)}{(s-1)^{r}}
+  \;=\;
+  \frac{\Omega_E \cdot \Reg_E \cdot \#\Sha(E/\Q) \cdot \prod_{p} c_p}
+       {\bigl(\#E(\Q)_{\mathrm{tors}}\bigr)^{2}},
+\end{equation}
+where \(\Omega_E\) is the real period, \(\Reg_E\) the regulator of the
+Néron--Tate height pairing on a basis of \(E(\Q)/E(\Q)_{\mathrm{tors}}\),
+\(c_p\) the Tamagawa numbers, and \(\Sha(E/\Q)\) the Tate--Shafarevich group,
+which is conjectured, but in general not known, to be finite.
+
+\begin{theorem}[Gross--Zagier, Kolyvagin]
+If \(L(E, s)\) vanishes to order at most one at \(s = 1\), then the rank of
+\(E(\Q)\) equals this order and \(\Sha(E/\Q)\) is finite.
+\end{theorem}
+
+Nothing comparable is known once the analytic rank is two or more. The table
+lists the curves of smallest conductor of ranks zero to three, in Cremona's
+labelling.
+
+\begin{center}\small
+\begin{tabular}{@{}lllcc@{}}
+\toprule
+Label & Model & \(N_E\) & rank & \(E(\Q)_{\mathrm{tors}}\) \\
+\midrule
+11a1   & \(y^2 + y = x^3 - x^2 - 10x - 20\) & \tablenums{11}   & 0 & \(\Z/5\Z\) \\
+37a1   & \(y^2 + y = x^3 - x\)              & \tablenums{37}   & 1 & trivial \\
+389a1  & \(y^2 + y = x^3 + x^2 - 2x\)       & \tablenums{389}  & 2 & trivial \\
+5077a1 & \(y^2 + y = x^3 - 7x + 6\)         & \tablenums{5077} & 3 & trivial \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+% =====================================================================
+\section{The Hodge conjecture}
+\label{sec:hodge}
+
+Let \(X\) be a smooth projective variety over \(\C\) of complex dimension
+\(n\). Its singular cohomology carries the \emph{Hodge decomposition}
+\[
+  H^k(X, \C) \;=\; \bigoplus_{p + q = k} H^{p,q}(X),
+  \qquad \overline{H^{p,q}(X)} = H^{q,p}(X),
+\]
+where \(H^{p,q}(X)\) is represented by closed differential forms of type
+\((p,q)\), locally of the shape
+\[
+  \sum f_{IJ}\, \dd z_{i_1} \wedge \dots \wedge \dd z_{i_p} \wedge
+  \dd\bar z_{j_1} \wedge \dots \wedge \dd\bar z_{j_q}.
+\]
+The dimensions
+\(h^{p,q} = \dim H^{p,q}(X)\) are usually displayed as a diamond; for a K3
+surface it reads
+\[
+  \begin{array}{ccccc}
+      &   & 1 &   &   \\
+      & 0 &   & 0 &   \\
+    1 &   & 20 &  & 1 \\
+      & 0 &   & 0 &   \\
+      &   & 1 &   &
+  \end{array}
+\]
+
+\begin{definition}
+A \emph{Hodge class} of degree \(2p\) is an element of
+\[
+  \Hdg^p(X) \;=\; H^{2p}(X, \Q) \cap H^{p,p}(X).
+\]
+An \emph{algebraic cycle} of codimension \(p\) is a formal \(\Q\)-linear
+combination \(Z = \sum_i q_i Z_i\) of irreducible subvarieties
+\(Z_i \subset X\) of codimension \(p\). Integration over \(Z\) defines its
+cohomology class \(\cl(Z) \in H^{2p}(X, \Q)\), which is always a Hodge class.
+\end{definition}
+
+\begin{problem}{the Hodge conjecture}
+Prove that on a smooth projective complex variety every Hodge class is
+algebraic: \(\Hdg^p(X)\) is spanned by the classes \(\cl(Z)\) of algebraic
+cycles \(Z\) of codimension \(p\).
+\end{problem}
+
+The case \(p = 1\) is a classical theorem.
+
+\begin{theorem}[Lefschetz \((1,1)\) theorem]
+Every class in \(\Hdg^1(X)\) is the class of a divisor.
+\end{theorem}
+
+\begin{proof}[Sketch]
+The exponential sequence \(0 \to \Z \to \OO_X \xrightarrow{\exp(2\pi i\,\cdot)}
+\OO_X^\times \to 0\) yields a long exact sequence in cohomology, and its
+connecting map is the first Chern class:
+\[
+\begin{tikzcd}[column sep=small]
+  H^1(X, \OO_X^\times) \arrow[r, "c_1"] \arrow[d, equal]
+    & H^2(X, \Z) \arrow[r] \arrow[d]
+    & H^2(X, \OO_X) \arrow[d, "\cong"] \\
+  \Pic(X) \arrow[r]
+    & H^2(X, \C) \arrow[r, "\pi^{0,2}"']
+    & H^{0,2}(X)
+\end{tikzcd}
+\]
+A class in \(H^2(X, \Z)\) lies in \(H^{1,1}\) exactly when its \((0,2)\)
+component vanishes, i.e.\ when it maps to zero in \(H^2(X, \OO_X)\); by
+exactness it is then \(c_1(L)\) for a line bundle \(L\), and \(c_1(L)\) is the
+class of the divisor of a meromorphic section of \(L\).
+\end{proof}
+
+% =====================================================================
+\section{The Poincaré conjecture}
+\label{sec:poinc}
+
+In 1904 Poincaré asked whether a closed three-dimensional manifold with
+trivial fundamental group must be the three-sphere
+\(S^3 = \{x \in \R^4 : \norm{x} = 1\}\). Four years earlier he had believed
+that trivial homology would suffice, and then found a counterexample: the
+\emph{Poincaré homology sphere}, the quotient of \(S^3\) by the binary
+icosahedral group, whose fundamental group
+\[
+  \pi_1 \;=\; \langle\, s, t \mid (st)^2 = s^3 = t^5 \,\rangle
+\]
+has order \(120\) but trivial abelianisation.
+
+\begin{problem}{the Poincaré conjecture}
+Show that every closed, simply connected three-manifold is homeomorphic to the
+three-sphere.
+\end{problem}
+
+The analogous statement in dimension \(n \ge 5\) was proved by Smale (1961),
+and in dimension four by Freedman (1982). The three-dimensional case was
+settled by Perelman in 2002--2003, completing a programme of Hamilton based on
+the \emph{Ricci flow}, the evolution of a Riemannian metric by
+\begin{equation}\label{eq:ricci}
+  \frac{\partial g_{ij}}{\partial t} \;=\; -2\,R_{ij}.
+\end{equation}
+The flow smooths out curvature but can develop singularities; Perelman
+controlled them using, among other tools, the entropy functional
+\[
+  \mathcal{W}(g, f, \tau) \;=\; \int_M \bigl[\tau\bigl(\abs{\nabla f}^2 + R\bigr)
+  + f - n\bigr]\,(4\pi\tau)^{-n/2} e^{-f} \dd V,
+\]
+which is monotone along the flow, and he showed that surgery at the
+singularities can be carried out so that only finitely many occur in finite
+time. The argument proves Thurston's more general \emph{geometrisation
+conjecture}: every closed orientable three-manifold decomposes canonically
+into pieces, each carrying one of the eight model geometries
+\[
+  S^3, \quad \mathbb{E}^3, \quad \mathbb{H}^3, \quad S^2 \times \R, \quad
+  \mathbb{H}^2 \times \R, \quad \widetilde{\mathrm{SL}_2(\R)}, \quad
+  \mathrm{Nil}, \quad \mathrm{Sol}.
+\]
+Perelman declined both the Fields Medal (2006) and the Millennium Prize
+(2010).
+
+
+\section*{Further reading}
+\begin{small}
+\begin{enumerate}[label={[\arabic*]}, leftmargin=*, itemsep=2pt]
+  \item J.~Carlson, A.~Jaffe, A.~Wiles (eds.), \emph{The Millennium Prize
+        Problems}, Clay Mathematics Institute and American Mathematical
+        Society, 2006.
+  \item J.~H. Silverman, \emph{The Arithmetic of Elliptic Curves}, 2nd ed.,
+        Springer, 2009.
+  \item C.~Voisin, \emph{Hodge Theory and Complex Algebraic Geometry}, vols.\
+        I--II, Cambridge University Press, 2002--2003.
+  \item J.~Morgan, G.~Tian, \emph{Ricci Flow and the Poincaré Conjecture},
+        Clay Mathematics Monographs~3, 2007.
+\end{enumerate}
+\end{small}
+
+\end{document}

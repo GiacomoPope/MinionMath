@@ -1,0 +1,496 @@
+%% minionmath.sty
+%% Minion Pro for text and mathematics, with graceful fallbacks.
+%%
+%%   \usepackage{minionmath}            % that's it
+%%
+%% Engines
+%%   LuaLaTeX  (recommended)  fontspec + unicode-math, Minion Pro letters,
+%%                            digits and Greek in maths, symbols from a
+%%                            matching OpenType maths font.
+%%   XeLaTeX                  same as LuaLaTeX.
+%%   pdfLaTeX                 legacy MinionPro package if installed,
+%%                            otherwise Cochineal + newtxmath.
+%%
+%% If Minion Pro is not available (e.g. a co-author on Overleaf) the package
+%% falls back to Cochineal, a free Minion-like face, and the document still
+%% compiles with the same layout intent. A warning says so.
+%%
+%% Options (key=value)
+%%   figures   = lining | oldstyle     text figures (maths always lining)
+%%   bold      = semibold | bold       weight used for \bfseries / \mathbf
+%%   symbols   = <OpenType math font>  source of big operators, radicals,
+%%                                     arrows, relations, \mathbb ...
+%%                                     (default: STIX Two Math)
+%%   fontdir   = <path>                folder holding MinionPro-*.ttf/otf,
+%%                                     used if Minion Pro is not installed
+%%   theorems  = true | false          load amsthm (default true)
+%%   scriptweight = true | false       use Minion Medium for script sizes,
+%%                                     imitating an optical "caption" cut
+%%                                     (default true)
+%%   textoperators = true | false  + - = < > etc. from Minion Pro (default true)
+%%   smallin   = true | false          \in as the small sign U+220A (default true)
+%%   brackets  = <OpenType math font>  source of ( ) [ ] { } | || < > etc.
+%%   accents   = <OpenType math font>  source of \hat \bar \tilde \vec ...
+%%                                     (both default to KpMath Light, whose
+%%                                     weight matches Minion; empty = use
+%%                                     the symbols font)
+%%   metrics   = l/k/r/i               italic spacing patch, see below
+%%                                     (default 20/700/400/700; LuaLaTeX)
+%%   fallback  = true | false          allow the Cochineal fallback
+%%                                     (default true; false = hard error)
+%%
+%% Commands
+%%   \tablenums{...}   tabular lining figures, for tables
+%%   \Sha              the Tate-Shafarevich group symbol
+%%
+\NeedsTeXFormat{LaTeX2e}[2022/06/01]
+\ProvidesPackage{minionmath}[2026/12/17 v0.1 Minion Pro text and maths]
+
+\RequirePackage{iftex}
+
+% ---------------------------------------------------------------- options
+\newif\ifminion@oldstyle
+\newif\ifminion@semibold \minion@semiboldtrue
+\newif\ifminion@theorems \minion@theoremstrue
+\newif\ifminion@scriptweight \minion@scriptweighttrue
+\newif\ifminion@fallback \minion@fallbacktrue
+\newif\ifminion@textops \minion@textopstrue
+\newif\ifminion@smallin \minion@smallintrue
+\def\minion@symbols{STIX Two Math}
+\def\minion@metrics{20/700/400/700}
+\def\minion@brackets{KpMath-Light.otf}
+\def\minion@accents{KpMath-Light.otf}
+\def\minion@fontdir{}
+
+\ExplSyntaxOn
+\keys_define:nn { minionmath }
+  {
+    figures .choice: ,
+    figures / lining   .code:n = \minion@oldstylefalse ,
+    figures / oldstyle .code:n = \minion@oldstyletrue ,
+    bold .choice: ,
+    bold / semibold .code:n = \minion@semiboldtrue ,
+    bold / bold     .code:n = \minion@semiboldfalse ,
+    symbols  .code:n = \def\minion@symbols{#1} ,
+    fontdir  .code:n = \def\minion@fontdir{#1} ,
+    theorems .code:n = \use:c { minion@theorems#1 } ,
+    theorems .default:n = true ,
+    scriptweight .code:n = \use:c { minion@scriptweight#1 } ,
+    scriptweight .default:n = true ,
+    fallback .code:n = \use:c { minion@fallback#1 } ,
+    fallback .default:n = true ,
+    textoperators .code:n = \use:c { minion@textops#1 } ,
+    textoperators .default:n = true ,
+    smallin .code:n = \use:c { minion@smallin#1 } ,
+    smallin .default:n = true ,
+    metrics .code:n = \def\minion@metrics{#1} ,
+    brackets .code:n = \def\minion@brackets{#1} ,
+    accents  .code:n = \def\minion@accents{#1} ,
+  }
+\ExplSyntaxOff
+\ProcessKeyOptions[minionmath]
+
+% amsmath and mathtools must precede unicode-math; loading them here
+% removes the most common ordering mistake (a later \usepackage{mathtools}
+% or {amsmath} in the document is then harmless).
+\RequirePackage{mathtools}
+\ifminion@theorems \RequirePackage{amsthm}\fi
+
+\def\minion@defcap#1/#2\@nil{%
+  \expandafter\providecommand\csname #1\endcsname{\mathrm{#2}}}
+
+% ======================================================= pdfLaTeX branch
+\ifPDFTeX
+  \IfFileExists{MinionPro.sty}{%
+    \PackageInfo{minionmath}{pdfLaTeX: using the legacy MinionPro package}%
+    \ifminion@oldstyle
+      \RequirePackage[mathlf,textosf]{MinionPro}%
+    \else
+      \RequirePackage[mathlf]{MinionPro}%
+    \fi
+  }{%
+    \PackageWarningNoLine{minionmath}{%
+      pdfLaTeX without the MinionPro package:\MessageBreak
+      falling back to Cochineal + newtxmath.\MessageBreak
+      Compile with LuaLaTeX for the intended result}%
+    \ifminion@oldstyle
+      \RequirePackage[p,osf]{cochineal}%
+    \else
+      \RequirePackage[p,lf]{cochineal}%
+    \fi
+    \RequirePackage[cochineal,vvarbb]{newtxmath}%
+  }
+  % --- same command set as the unicode-math branch, so documents written
+  % --- for LuaLaTeX still compile here
+  \@ifundefined{mathbb}{\RequirePackage{amssymb}}{}
+  % pdfTeX has only 16 maths families; stop bm from reserving extra ones
+  \providecommand\bmmax{0}\providecommand\hmmax{0}
+  \RequirePackage{bm}
+  \IfFileExists{mathrsfs.sty}{\RequirePackage{mathrsfs}}{\providecommand\mathscr{\mathcal}}
+  \providecommand\symup{\mathrm}   \providecommand\symit{\mathit}
+  \providecommand\symbf{\mathbf}   \providecommand\symbfit{\bm}
+  \providecommand\symcal{\mathcal} \providecommand\symscr{\mathscr}
+  \providecommand\symfrak{\mathfrak}\providecommand\symbb{\mathbb}
+  \providecommand\symsf{\mathsf}   \providecommand\symtt{\mathtt}
+  \@for\minion@g:=Alpha/A,Beta/B,Epsilon/E,Zeta/Z,Eta/H,Iota/I,Kappa/K,%
+      Mu/M,Nu/N,Omicron/O,Rho/P,Tau/T,Chi/X\do{%
+    \expandafter\minion@defcap\minion@g\@nil}
+  \@for\minion@g:=Gamma,Delta,Theta,Lambda,Xi,Pi,Sigma,Upsilon,Phi,Psi,%
+      Omega\do{%
+    \expandafter\providecommand\csname mit\minion@g\expandafter\endcsname
+      \expandafter{\csname var\minion@g\endcsname}}
+  \ifdefined\figureversion
+    \newcommand\tablenums[1]{{\figureversion{tab,lf}#1}}%
+  \else\ifdefined\tlfstyle
+    \newcommand\tablenums[1]{{\tlfstyle#1}}%
+  \else
+    \newcommand\tablenums[1]{#1}%
+  \fi\fi
+  \providecommand\Sha{\mathrm{III}}% no Cyrillic in the default T1 setup
+  \expandafter\endinput
+\fi
+
+% ================================================ LuaLaTeX / XeLaTeX branch
+\RequirePackage{fontspec}
+\RequirePackage[warnings-off={mathtools-colon,mathtools-overbracket}]{unicode-math}
+\unimathsetup{math-style=TeX, bold-style=TeX}
+
+% ---------------------------------------------------- locate Minion Pro
+% \minion@src : "system", "dir" or "fallback"
+% Fonts are always addressed by *file name*, which works identically for
+% system-installed fonts (LuaLaTeX) and for a local folder (Path=).
+\def\minion@src{fallback}
+\def\minion@cochineal{Cochineal}
+\def\minion@ext{.otf}
+\def\minion@path{}
+
+\def\minion@trydir#1{%
+  \IfFileExists{#1MinionPro-Regular.otf}
+    {\def\minion@src{dir}\def\minion@ext{.otf}\def\minion@path{#1}}
+    {\IfFileExists{#1MinionPro-Regular.ttf}
+      {\def\minion@src{dir}\def\minion@ext{.ttf}\def\minion@path{#1}}{}}}
+
+\ifLuaTeX
+  \IfFontExistsTF{MinionPro-Regular.otf}
+    {\def\minion@src{system}\def\minion@ext{.otf}}
+    {\IfFontExistsTF{MinionPro-Regular.ttf}
+       {\def\minion@src{system}\def\minion@ext{.ttf}}
+       {}}
+\else
+  % XeTeX finds system fonts by name; the PostScript names of Adobe's
+  % Minion Pro equal its file base names, so no extension is needed.
+  \IfFontExistsTF{MinionPro-Regular}
+    {\def\minion@src{system}\def\minion@ext{}}
+    {}
+\fi
+
+\ifx\minion@fontdir\@empty\else
+  \def\minion@tmp{system}%
+  \ifx\minion@src\minion@tmp\else \minion@trydir{\minion@fontdir/}\fi
+\fi
+% conventional local folders, so a co-author can just drop the files in
+\def\minion@tmp{fallback}%
+\ifx\minion@src\minion@tmp \minion@trydir{fonts/}\fi
+\ifx\minion@src\minion@tmp \minion@trydir{minion_pro/}\fi
+
+\ifx\minion@src\minion@tmp
+  \ifminion@fallback
+    \PackageWarningNoLine{minionmath}{%
+      Minion Pro not found: using Cochineal instead.\MessageBreak
+      Install Minion Pro, or put MinionPro-*.otf/ttf in\MessageBreak
+      ./fonts/ or pass fontdir=<path>}%
+  \else
+    \PackageError{minionmath}{Minion Pro not found}{%
+      Install Minion Pro or use fontdir=<path>.}%
+  \fi
+\fi
+
+% ------------------------------------------------------- face file names
+\ifx\minion@src\minion@tmp
+  % Cochineal (TeX Live) -- Crimson-derived, close in colour to Minion
+  \def\minion@base{Cochineal}
+  \def\minion@ext{.otf}
+  \def\minion@R{-Roman}\def\minion@I{-Italic}
+  \ifminion@semibold
+    \def\minion@B{-Bold}\def\minion@BI{-BoldItalic}% Cochineal has no semibold
+  \else
+    \def\minion@B{-Bold}\def\minion@BI{-BoldItalic}%
+  \fi
+  \def\minion@M{-Roman}\def\minion@MI{-Italic}
+\else
+  \def\minion@base{MinionPro}
+  \def\minion@R{-Regular}\def\minion@I{-It}
+  \ifminion@semibold
+    \def\minion@B{-Semibold}\def\minion@BI{-SemiboldIt}%
+  \else
+    \def\minion@B{-Bold}\def\minion@BI{-BoldIt}%
+  \fi
+  \def\minion@M{-Medium}\def\minion@MI{-MediumIt}
+\fi
+
+\edef\minion@common{%
+  \ifx\minion@ext\@empty\else Extension=\minion@ext,\fi
+  \ifx\minion@path\@empty\else Path=\minion@path,\fi
+}
+
+% ------------------------------------------------------------- text font
+\ifminion@oldstyle
+  \def\minion@textnum{OldStyle,Proportional}
+\else
+  \def\minion@textnum{Lining,Proportional}
+\fi
+
+\edef\minion@tmp{%
+  \noexpand\setmainfont{\minion@base}[
+    \minion@common
+    UprightFont    = *\minion@R,
+    ItalicFont     = *\minion@I,
+    BoldFont       = *\minion@B,
+    BoldItalicFont = *\minion@BI,
+    Ligatures      = TeX,
+    Numbers        = {\minion@textnum},
+  ]}
+\minion@tmp
+
+% Tabular lining figures for tables: \tablenums{...}
+\edef\minion@tmp{%
+  \noexpand\newfontfamily\noexpand\minion@lining{\minion@base}[
+    \minion@common
+    UprightFont = *\minion@R, ItalicFont = *\minion@I,
+    BoldFont = *\minion@B, BoldItalicFont = *\minion@BI,
+    Ligatures = TeX, Numbers = {Lining,Monospaced},
+  ]}
+\minion@tmp
+\NewDocumentCommand\tablenums{m}{{\minion@lining #1}}
+
+% ------------------------------------------------- italic metrics (Lua)
+% Text italics are spaced for neighbouring *letters*; in maths they meet
+% brackets, bars and scripts. When LuaLaTeX loads a Minion (or Cochineal)
+% italic we patch two things a real maths font provides:
+%
+%  * top_accent, for every glyph of every italic instance: the point where
+%    the slanted stem meets the glyph's top, so \hat f, \bar K are centred.
+%  * side bearings, for the maths instances only: glyphs whose ink reaches
+%    left of the origin (f j p y g chi ...) are moved right and widened, so
+%    (f |f x^j (-1)^j no longer collide, and ink overhanging on the right
+%    is turned into italic correction (used to place superscripts) and a
+%    little extra advance. The glyph is moved with a glyph offset after
+%    each formula is built, so the PDF still contains plain Minion glyphs.
+%
+% Tuned with the package option  metrics = <left>/<keep>/<right>/<italic>
+%   left   = side bearing aimed for on the left, 1/1000 em   (default 20)
+%   keep   = per mille of the missing left bearing restored  (default 700)
+%   right  = per mille of the right overhang added to advance (default 400)
+%   italic = per mille of the remaining overhang used as italic
+%            correction, i.e. how far superscripts sit out    (default 700)
+%   metrics = 0/0/0/0 switches the spacing changes off.
+% (Written without Lua comments, `%', `#' or `~' as it lives in \directlua.)
+\ifLuaTeX
+\def\minion@splitmetrics#1/#2/#3/#4\@nil{%
+  \def\minion@metric@l{#1}\def\minion@metric@k{#2}%
+  \def\minion@metric@r{#3}\def\minion@metric@i{#4}}
+\expandafter\minion@splitmetrics\minion@metrics\@nil
+\directlua{
+  minionmath = { left = \minion@metric@l, keep = \minion@metric@k / 1000,
+                 right = \minion@metric@r / 1000, italic = \minion@metric@i / 1000 }
+  local function minion_patch(tfm)
+    if type(tfm) == "table" and tfm.characters and tfm.shared then
+      local name = tfm.psname or tfm.fullname or tfm.name or ""
+      local ours = string.find(name, "MinionPro", 1, true)
+                or string.find(name, "Cochineal", 1, true)
+      local ital = string.find(name, "It", 1, true)
+      local mathy = string.find(tfm.name or "", "mathfontdimen", 1, true)
+      local raw  = tfm.shared.rawdata
+      if ours and ital and raw and raw.descriptions then
+        local angle = (raw.metadata and raw.metadata.italicangle) or 0
+        local t  = math.tan(math.rad(math.abs(angle)))
+        local f  = tfm.parameters.factor or 1
+        local xh = tfm.parameters.x_height or 0
+        local em = tfm.parameters.quad or tfm.size
+        local L  = minionmath.left / 1000 * em
+        for u, c in pairs(tfm.characters) do
+          local d  = raw.descriptions[u]
+          local bb = d and d.boundingbox
+          if bb and c.width and c.width > 0 then
+            local w = c.width
+            if not c.top_accent then
+              c.top_accent = math.floor(w / 2 + t * (bb[4] * f - xh / 2))
+            end
+            if mathy and u > 32 and u < 0x2000 then
+              local lsb = bb[1] * f
+              local rov = bb[3] * f - w
+              local shift, extra = 0, 0
+              if lsb < L then shift = math.floor((L - lsb) * minionmath.keep) end
+              if rov > 0 then extra = math.floor(rov * minionmath.right) end
+              if shift > 0 or extra > 0 then
+                c.minion_shift = shift
+                c.width = w + shift + extra
+                c.top_accent = c.top_accent + shift
+                if rov > extra then c.italic = math.floor((rov - extra) * minionmath.italic) end
+              end
+            end
+          end
+        end
+      end
+    end
+  end
+  luatexbase.add_to_callback("luaotfload.patch_font", minion_patch,
+                             "minionmath.italics")
+  local GLYPH, HLIST, VLIST = node.id("glyph"), node.id("hlist"), node.id("vlist")
+  local fontdata = fonts.hashes.identifiers
+  local done = luatexbase.new_attribute("minionmath@shifted")
+  local function shift_glyphs(head)
+    for n in node.traverse(head) do
+      local id = n.id
+      if id == GLYPH then
+        local fd = fontdata[n.font]
+        local c = fd and fd.characters and fd.characters[n.char]
+        local s = c and c.minion_shift
+        if s and not node.has_attribute(n, done) then
+          n.xoffset = n.xoffset + s
+          node.set_attribute(n, done, 1)
+        end
+      elseif id == HLIST or id == VLIST then
+        if n.head then shift_glyphs(n.head) end
+      end
+    end
+    return head
+  end
+  luatexbase.add_to_callback("post_mlist_to_hlist_filter",
+    function(head) return shift_glyphs(head) end, "minionmath.shift")
+}
+\fi
+
+% ------------------------------------------------------------ maths fonts
+% Text fonts used for maths have no "math" script and no ssty feature;
+% fontspec's warnings about that are expected, so mute them here only.
+\ExplSyntaxOn
+\msg_redirect_name:nnn { fontspec } { no-script } { none }
+\msg_redirect_name:nnn { fontspec } { icu-feature-not-exist-in-font } { none }
+\ExplSyntaxOff
+
+% 1. Everything not overridden below comes from the symbol font, scaled so
+%    that its x-height matches Minion's.
+\setmathfont{\minion@symbols}[Scale=MatchLowercase]
+
+% 2. Letters, digits and Greek from the text font.
+%    "X->up" means: take the glyphs for alphabet X from the *ASCII / basic
+%    Greek* slots of this font file -- i.e. the italic face supplies math
+%    italic, the bold face supplies \mathbf, etc.
+\edef\minion@tmp{%
+  \noexpand\setmathfont{\minion@base\minion@R}[
+    \minion@common Numbers=Lining,
+    range={up/{latin,Latin,num,greek,Greek}},
+    \ifminion@scriptweight
+      script-font  = {\minion@base\minion@M},
+      sscript-font = {\minion@base\minion@M},
+      script-features = {\minion@common Numbers=Lining},
+      sscript-features = {\minion@common Numbers=Lining},
+    \fi
+  ]%
+  \noexpand\setmathfont{\minion@base\minion@I}[
+    \minion@common
+    range={it/{latin,Latin,greek,Greek}->up},
+    \ifminion@scriptweight
+      script-font  = {\minion@base\minion@MI},
+      sscript-font = {\minion@base\minion@MI},
+      script-features = {\minion@common},
+      sscript-features = {\minion@common},
+    \fi
+  ]%
+  \noexpand\setmathfont{\minion@base\minion@B}[
+    \minion@common Numbers=Lining,
+    range={bfup/{latin,Latin,num,greek,Greek}->up},
+  ]%
+  \noexpand\setmathfont{\minion@base\minion@BI}[
+    \minion@common
+    range={bfit/{latin,Latin,greek,Greek}->up},
+  ]%
+}
+\minion@tmp
+
+% 3a. A light five-pointed \star (U+22C6): STIX Two's is a heavy solid
+%     star. New Computer Modern (in every TeX Live) has Knuth's classic one.
+%     NB: in LuaTeX every font with a MATH table that is loaded replaces the
+%     maths parameters (rule thicknesses, gaps, shifts). So this must come
+%     *before* step 3, which reloads the symbol font and restores its own.
+\IfFontExistsTF{NewCMMath-Book.otf}{%
+  \setmathfont{NewCMMath-Book.otf}[Scale=MatchLowercase, range={"22C6}]}{}
+
+% 3b. Brackets and accents from a lighter font of their own (default
+%     KpMath Light: its brackets match Minion's own in weight and contrast). Each range
+%     font brings its own size variants, so \left( and \widehat still grow.
+%     Like 3a, these must load before step 3.
+\ifx\minion@brackets\@empty\else
+  \IfFontExistsTF{\minion@brackets}{}{\let\minion@brackets\@empty}\fi
+\ifx\minion@accents\@empty\else
+  \IfFontExistsTF{\minion@accents}{}{\let\minion@accents\@empty}\fi
+\ifx\minion@brackets\@empty\else
+  \setmathfont{\minion@brackets}[
+    Scale=MatchLowercase,
+    range={"0028,"0029,"005B,"005D,"007B,"007D,"007C,"002F,"005C,"2016,
+           "27E8,"27E9,"2308-"230B,"27E6,"27E7,"27EE,"27EF,"23B0,"23B1},
+  ]
+\fi
+\ifx\minion@accents\@empty\else
+  \setmathfont{\minion@accents}[
+    Scale=MatchLowercase,
+    range={"0300-"030C,"0311,"0332,"20D0-"20DC,"20E1,"20E7,"20E9},
+  ]
+\fi
+
+% 3. Glyphs Minion lacks (varrho, lunate epsilon, dotless j) back from the
+%    symbol font. Being the last font with a MATH table, this also makes
+%    the symbol font's maths parameters the ones in force. Keep it last.
+\setmathfont{\minion@symbols}[
+  Scale=MatchLowercase,
+  range={"03F1,"03F5,"1D71A,"1D716,"1D754,"1D750,"0237,"1D6A5},
+]
+
+% 4. Light operators. Minion's own + - = etc. match the stroke weight of the
+%    letters far better than any maths font's do.
+\ifminion@textops
+\edef\minion@tmp{%
+  \noexpand\setmathfont{\minion@base\minion@R}[
+    \minion@common
+    range={"002B,"003C,"003D,"003E,"00B1,"00D7,"00F7,"2212,"2260,"2264,"2265,"221E,"00AC
+           \ifx\minion@base\minion@cochineal\else,"2248\fi},
+  ]}
+\minion@tmp
+% unicode-math maps the ASCII hyphen to the *first* maths font and does not
+% update it for range fonts; point it at the same glyph as U+2212.
+\AtBeginDocument{%
+  \ifLuaTeX \Umathcodenum`\-=\Umathcodenum"2212\relax
+  \else     \XeTeXmathcodenum`\-=\XeTeXmathcodenum"2212\relax \fi}
+\fi
+
+% 5. Small element sign, as in Minion Math.
+\ifminion@smallin
+  \AtBeginDocument{\let\in\smallin \let\ni\smallni}
+\fi
+
+\ExplSyntaxOn
+\msg_redirect_name:nnn { fontspec } { no-script } { }
+\msg_redirect_name:nnn { fontspec } { icu-feature-not-exist-in-font } { }
+\ExplSyntaxOff
+
+% 6. \mathrm, \mathit, \mathbf ... in "text" style use the text font.
+\edef\minion@tmp{%
+  \noexpand\setmathrm{\minion@base}[
+    \minion@common UprightFont=*\minion@R, ItalicFont=*\minion@I,
+    BoldFont=*\minion@B, BoldItalicFont=*\minion@BI, Numbers=Lining]%
+}
+\minion@tmp
+
+% ------------------------------------------------- compatibility shims
+% Co-authors routinely add these; with unicode-math they either clash or
+% are redundant. Pretend they are loaded and supply the commands.
+\@namedef{ver@amssymb.sty}{2013/01/14 v3.01 (provided by minionmath)}
+\@namedef{ver@amsfonts.sty}{2013/01/14 v3.01 (provided by minionmath)}
+\@namedef{ver@mathrsfs.sty}{1996/01/01 (provided by minionmath)}
+\@namedef{ver@bm.sty}{2004/02/26 v1.1c (provided by minionmath)}
+\providecommand\bm[1]{\symbfit{#1}}
+\providecommand\Sha{\text{Ш}}
+\providecommand\boldsymbol[1]{\symbfit{#1}}
+
+\endinput

@@ -1,0 +1,10 @@
+.texpadtmp
+*.log
+*.aux
+*.toc
+*.out
+*.fls
+*.fdb*
+*.gz
+
+.DS_Store

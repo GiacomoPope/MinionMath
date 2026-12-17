@@ -1,0 +1,320 @@
+% specimen.tex -- a long test document for minionmath.sty
+% Compile with:  lualatex specimen   (twice, for references)
+\documentclass[11pt]{article}
+
+\usepackage[a4paper, textwidth=32pc, top=30mm, bottom=32mm]{geometry}
+\usepackage[
+  % symbols = Libertinus Math,
+  figures = oldstyle,
+  % bold = bold,
+]{minionmath}
+\usepackage{mathtools}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{tikz-cd}
+\usepackage[hidelinks]{hyperref}
+
+\linespread{1.06}
+\setlength{\parindent}{1.5em}
+
+% ------------------------------------------------------------ theorems
+\theoremstyle{plain}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% ------------------------------------------------------------ notation
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\OO}{\mathcal{O}}
+\newcommand{\dd}{\mathop{}\!\mathrm{d}}
+\DeclareMathOperator{\Res}{Res}
+\DeclareMathOperator{\End}{End}
+\DeclareMathOperator{\Hom}{Hom}
+\DeclareMathOperator{\Gal}{Gal}
+\DeclareMathOperator{\nrd}{nrd}
+\DeclareMathOperator{\tr}{tr}
+\DeclareMathOperator{\Cl}{Cl}
+\DeclareMathOperator{\Pic}{Pic}
+\DeclareMathOperator{\Frob}{Frob}
+\DeclareMathOperator{\vol}{vol}
+\DeclareMathOperator{\covol}{covol}
+\DeclareMathOperator{\disc}{disc}
+\DeclareMathOperator{\Var}{Var}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\DeclarePairedDelimiter{\abs}{\lvert}{\rvert}
+\DeclarePairedDelimiter{\norm}{\lVert}{\rVert}
+\DeclarePairedDelimiter{\ceil}{\lceil}{\rceil}
+\DeclarePairedDelimiter{\floor}{\lfloor}{\rfloor}
+\DeclarePairedDelimiter{\ip}{\langle}{\rangle}
+\newcommand{\Exp}{\mathbb{E}}
+
+\title{\texttt{minionmath} stress test}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-3em}
+\begin{center}\small
+Deliberately awkward constructions, to expose collisions, poor spacing and
+missing glyphs. For real mathematics see \texttt{millennium.tex}.
+\end{center}
+
+% =====================================================================
+\section{Sample page of mathematical typesetting}
+\label{sec:sample}
+
+First some large operators both in text:
+$\iiint_{\mathcal{Q}} f(x,y,z) \dd x \dd y \dd z$ and
+$\prod_{\gamma \in \Gamma_{\widetilde{C}}} \partial(\widetilde{X}_\gamma)$; and
+also on display:
+\begin{equation}
+\begin{split}
+\iiiint_{\mathbf{Q}} f(w,x,y,z) \dd w \dd x \dd y \dd z
+  &\le \oint_{\partial \mathbf{Q}} f' \left( \max \left\{
+     \frac{\norm{w}}{\abs{w^2 + x^2}};
+     \frac{\norm{z}}{\abs{y^2 + z^2}};
+     \frac{\norm{w \oplus z}}{\norm{x \oplus y}}
+  \right\} \right) \\
+  &\lessapprox \biguplus_{\mathbb{Q} \Subset \bar{\mathbf{Q}}}
+  \left[ f^{*} \left( \frac{\left\lceil \int \mathbb{Q}(t) \right\rfloor}
+  {\sqrt{1 - t^2}} \right) \right]_{t = \alpha}^{t = \vartheta}
+\end{split}
+\label{eq:sample1}
+\end{equation}
+For $x$ in the open interval $\left]-1, 1\right[$ the infinite sum in
+Equation~\eqref{eq:sample2} is convergent; however, this does not hold
+throughout the closed interval $[-1, 1]$.
+\begin{equation}
+(1 - x)^{-k} = 1 + \sum_{j=1}^{\infty} (-1)^j \genfrac{\{}{\}}{0pt}{}{k}{j} x^j
+\qquad \text{for } k \in \N;\ k \neq 0.
+\label{eq:sample2}
+\end{equation}
+
+\begin{theorem}[Residue Theorem]
+Let $f$ be analytic in the region $G$ except for the isolated singularities
+$a_1, a_2, \dots, a_m$. If $\gamma$ is a closed rectifiable curve in $G$ which
+does not pass through any of the points $a_k$ and if $\gamma \approx 0$ in $G$
+then
+\[
+  \frac{1}{2\pi i} \int_\gamma f = \sum_{k=1}^{m} n(\gamma; a_k) \Res(f; a_k).
+\]
+\end{theorem}
+
+\begin{theorem}[Maximum Modulus]
+Let $G$ be a bounded open set in $\C$ and suppose that $f$ is a continuous
+function on $G^-$ which is analytic in $G$. Then
+\[
+  \max \bigl\{ \abs{f(z)} : z \in G^- \bigr\}
+  = \max \bigl\{ \abs{f(z)} : z \in \partial G \bigr\}.
+\]
+\end{theorem}
+
+\begin{center}\small
+$\Alpha\Lambda\Delta\nabla BCD\Sigma EF\Gamma GHIJKLMNO\Theta\Omega P\Phi\Pi\Xi QRSTUVWXY\Upsilon\Psi Z$
+\quad $1234567890$ \\[2pt]
+$a\alpha b\beta c\partial d\delta e\epsilon\varepsilon f\zeta\xi g\gamma h\hbar
+i\iota j k\kappa\varkappa l\ell\lambda m n\eta\theta\vartheta o\sigma\varsigma
+\phi\varphi p\rho\varrho q r s t\tau\pi u\mu\nu v w\omega\varpi x\chi y\psi z
+\ \infty \propto \emptyset\varnothing\eth$
+\end{center}
+
+% =====================================================================
+\section{Text}
+
+Lorem ipsum dolor sit amet, consectetur adipiscing elit. Before any
+mathematics, a page of mathematics is mostly prose, and the prose deserves
+the same care. Minion's small capitals are genuine: the \textsc{Deuring
+correspondence}, \textsc{SQIsign}, \textsc{CSIDH} and \textsc{SIDH}
+(the last broken in 2022 by Castryck--Decru, Maino--Martindale and
+Robert). Ligatures appear where they belong\,---\,\emph{official
+offices fly affluent waffles}\,---\,and figures sit comfortably in running
+text: 1729, 65537 and $2^{127} - 1$, and the year 1859 marks
+Riemann's only paper on number theory.\footnote{\textit{Ueber die Anzahl
+der Primzahlen unter einer gegebenen Grösse}, Monatsberichte der Berliner
+Akademie, November 1859. Footnotes use the same figures: 1, 2, 3.}
+
+\textit{Italic text is not slanted roman; it has its own rhythm, as in
+``a finite field $\F_{p^2}$ of characteristic $p > 3$''.}
+\textbf{Bold is semibold by default, which keeps headings from shouting.}
+\textbf{\textit{Bold italic exists too.}} Numbers in tables use tabular
+figures via \verb|\tablenums|: \tablenums{1111} versus 1111.
+
+% =====================================================================
+\section{Mathematics}
+
+\subsection{Alphabets}
+
+\begin{center}\small
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{@{}ll@{}}
+\verb|\symup|   & $\symup{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ 0123456789}$ \\
+                & $\symup{abcdefghijklmnopqrstuvwxyz}$ \\
+\verb|\symit|   & $ABCDEFGHIJKLMNOPQRSTUVWXYZ\ abcdefghijklmnopqrstuvwxyz$ \\
+\verb|\symbf|   & $\symbf{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ 0123456789}$ \\
+                & $\symbf{abcdefghijklmnopqrstuvwxyz}$ \\
+\verb|\symbfit| & $\symbfit{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ abcdefghijklmnopqrstuvwxyz}$ \\
+\verb|\symcal|  & $\symcal{ABCDEFGHIJKLMNOPQRSTUVWXYZ}$ \\
+\verb|\symscr|  & $\symscr{ABCDEFGHIJKLMNOPQRSTUVWXYZ}$ \\
+\verb|\symfrak| & $\symfrak{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ abcdefghijklmnopqrstuvwxyz}$ \\
+\verb|\symbb|   & $\symbb{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ 0123456789}$ \\
+\verb|\symsf|   & $\symsf{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ abcdefghijklmnopqrstuvwxyz}$ \\
+\verb|\symtt|   & $\symtt{ABCDEFGHIJKLMNOPQRSTUVWXYZ\ abcdefghijklmnopqrstuvwxyz}$ \\
+Greek       & $\Gamma\Delta\Theta\Lambda\Xi\Pi\Sigma\Upsilon\Phi\Psi\Omega\
+               \alpha\beta\gamma\delta\epsilon\varepsilon\zeta\eta\theta\vartheta
+               \iota\kappa\lambda\mu\nu\xi\pi\varpi\rho\varrho\sigma\varsigma
+               \tau\upsilon\phi\varphi\chi\psi\omega$ \\
+Greek it    & $\mitGamma\mitDelta\mitTheta\mitLambda\mitXi\mitPi\mitSigma
+               \mitUpsilon\mitPhi\mitPsi\mitOmega$ \\
+Greek bf    & $\symbf{\Gamma\Delta\Theta\Lambda\alpha\beta\gamma\delta}\quad
+               \symbfit{\Gamma\Delta\Theta\Lambda\alpha\beta\gamma\delta}$ \\
+\verb|\mathrm| etc. & $\mathrm{rank}\ \mathit{diff}\ \mathbf{Bold}\ \mathsf{Sans}\ \mathtt{mono}$ \\
+\end{tabular}
+\end{center}
+
+\subsection{Sub- and superscripts}
+
+Letters with overhangs and descenders, which text fonts are not designed
+for: $f^2$, $f_2$, $f_i^2$, $f'$, $f''(x)$, $f^{(n)}$, $f_{\mathrm{max}}$,
+$j^2$, $j_k$, $p^{e}$, $p_i^{e_i}$, $y^2$, $V_1$, $W^\perp$, $T_\ell$,
+$P_{n}$, $Y_0(N)$, $\Gamma_1(N)$, $X^\vee$, $\Lambda^{\!*}$, $\beta_j$,
+$\gamma_k$, $\zeta_n$, $\xi^\ast$, $A^{\mathsf T}$, $e^{2\pi i/n}$,
+$x^{y^{z}}$, $2^{2^{2^{n}}}$, $a_{i_{j_k}}$.
+
+Parentheses and brackets after italics:
+$f(x)$, $(f)$, $[f]$, $\{f\}$, $\abs{f}$, $g(y)$, $(y)$, $[y]$, $p(j)$,
+$(j)$, $F(V)$, $(V)$, $\Gamma(Y)$, $f\colon X \to Y$, $f|_U$, $f/g$,
+$x/y$, $V/W$, $\hom(f, g)$.
+
+\subsection{Accents}
+
+$\hat a\ \hat f\ \hat A\ \hat\varphi\ \hat\imath\ \hat\jmath\quad
+\tilde x\ \tilde f\ \tilde{\mathcal{O}}\quad \bar z\ \bar f\ \bar K\ \bar{\F}_p\
+\overline{\Q}\ \overline{E(K)}\quad \vec v\ \vec F\quad \dot x\ \ddot x\quad
+\check{X}\ \breve{u}\quad \widehat{xyz}\ \widetilde{ABC}\ \widehat{f}$
+
+\subsection{Delimiters and operators at all sizes}
+
+\[
+  (\bigl(\Bigl(\biggl(\Biggl( \;\; [\bigl[\Bigl[\biggl[\Biggl[ \;\;
+  \{\bigl\{\Bigl\{\biggl\{\Biggl\{ \;\; \langle\bigl\langle\Bigl\langle
+  \biggl\langle\Biggl\langle \;\; \lvert\bigl\lvert\Bigl\lvert\biggl\lvert
+  \Biggl\lvert \;\; \lVert\bigl\lVert\Bigl\lVert\biggl\lVert\Biggl\lVert
+  \;\; \lfloor\bigl\lfloor\Bigl\lfloor \Bigr\rceil\bigr\rceil\rceil
+\]
+\[
+  \sum_{i=1}^{n} \prod_{j \in J} \coprod_{k} \bigcup_{\alpha} \bigcap_{\beta}
+  \bigoplus_{\gamma} \bigotimes_{\delta} \bigvee_{x} \bigwedge_{y}
+  \int_a^b \iint_D \oint_C \lim_{x\to 0} \sup_{n} \inf_{m} \max_{v} \min_{w}
+  \quad
+  \textstyle \sum_{i=1}^{n} \prod_{j} \int_a^b \bigcup_\alpha
+\]
+Relations and binary operators, checking that Minion's own $+$ and $=$ sit
+on the same axis as the symbol font's arrows and fraction bars:
+\begin{gather*}
+  a + b - c = d \times e \pm f \div g < h > k \le l \ge m \ne n \approx o \\
+  \equiv p \sim q \simeq r \cong s \propto t \subset u \subseteq v \in w \\
+  \notin x \to y \mapsto z \Rightarrow w \iff \oplus \otimes \circ \cdot \ast
+\end{gather*}
+\[
+  1 + \frac{1}{2} = \frac{3}{2}, \qquad
+  x + y = z \quad\longrightarrow\quad x - z = -y,
+\]
+\[
+  \frac{a + b}{c - d} = \frac{a}{c - d} + \frac{b}{c - d}, \qquad
+  -1 < x < +1 .
+\]
+
+\subsection{Nested fractions and radicals}
+
+\[
+  \frac{1}{1 + \frac{1}{1 + \frac{1}{1 + x}}}, \qquad
+  \sqrt{1 + \sqrt{1 + \sqrt{1 + \sqrt{1 + x}}}}, \qquad
+  \sqrt[3]{\frac{a}{b}},
+\]
+\[
+  \binom{n}{k} = \frac{n!}{k!\,(n-k)!}, \qquad
+  \tbinom{2n}{n} \sim \frac{4^n}{\sqrt{\pi n}} .
+\]
+
+\subsection{Long derivation with \texttt{multline}}
+
+\begin{multline}
+  \sum_{\substack{0 \le i \le m \\ 0 < j < n}} \Bigl( a_{ij} + b_{ij}
+  \Bigr)^2 \cdot \int_0^1 \!\! \int_0^1 \frac{x^i y^j}{1 - xy} \dd x \dd y
+  \\
+  = \sum_{\substack{0 \le i \le m \\ 0 < j < n}}
+  \Bigl( a_{ij}^2 + 2a_{ij}b_{ij} + b_{ij}^2 \Bigr)
+  \sum_{k=0}^{\infty} \frac{1}{(i + k + 1)(j + k + 1)}
+  \\
+  \le \max_{i,j} \abs{a_{ij} + b_{ij}}^2 \cdot mn \cdot \zeta(2)
+  = \frac{\pi^2 mn}{6} \max_{i,j} \abs{a_{ij} + b_{ij}}^2 .
+\end{multline}
+
+\subsection{Structures}
+
+Matrices, cases, alignment, a diagram and a table, with placeholder content.
+\[
+  \begin{pmatrix} a_{11} & a_{12} & \cdots & a_{1n} \\
+                  \vdots & \vdots & \ddots & \vdots \\
+                  a_{m1} & a_{m2} & \cdots & a_{mn} \end{pmatrix}
+  \qquad
+  \begin{bmatrix} q & 0 \\ h & I_n \end{bmatrix}
+  \qquad
+  \begin{vmatrix} 1 & x_1 & x_1^2 \\ 1 & x_2 & x_2^2 \\ 1 & x_3 & x_3^2 \end{vmatrix}
+  \qquad
+  \left\{\begin{array}{@{}c@{}} \alpha \\ \beta \\ \gamma \end{array}\right.
+\]
+\[
+  g(x) = \begin{cases}
+    x^2 \sin(1/x) & \text{if } x \neq 0, \\
+    0             & \text{otherwise},
+  \end{cases}
+  \qquad
+  \begin{aligned}
+    A &= B + C \\ &= D
+  \end{aligned}
+  \qquad
+  \#\mathrm{X}(p) = \Bigl\lfloor \frac{p}{12} \Bigr\rfloor +
+  \begin{cases} 0 \\ 1 \\ 2 \end{cases}
+\]
+\begin{align}
+  \abs{x + y} &\le \abs{x} + \abs{y} \label{eq:a} \\
+  \norm{f}_{p} &= \biggl( \int \abs{f}^{p} \dd\mu \biggr)^{\!1/p}
+    && \text{(a tag-side comment)} \label{eq:b}
+\end{align}
+\[
+\begin{tikzcd}[column sep=large]
+  A \arrow[r, "f"] \arrow[d, "g"'] \arrow[dr, "h" description] & B \arrow[d, "k"] \\
+  C \arrow[r, "\varphi"'] & D
+\end{tikzcd}
+\qquad
+0 \to E[n] \to E \xrightarrow{\,[n]\,} E \to 0,
+\qquad
+\Hom(E, E') \hookrightarrow \End(E) \twoheadrightarrow \Sha
+\]
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Row & Tabular & Proportional & Value \\
+\midrule
+One   & \tablenums{1111.1} & 1111.1 & $\alpha = 0.25$ \\
+Two   & \tablenums{2048.0} & 2048.0 & $\beta = 1.5$ \\
+Three & \tablenums{987.65} & 987.65 & $\gamma \to \infty$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\end{document}
